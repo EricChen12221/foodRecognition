@@ -2,8 +2,6 @@
 
 A personal React Native app that estimates the calories, protein, carbs and fat of a meal from one photo.
 
-> **Work in progress.** Estimates are rough. Treat them as estimates, not measurements.
-
 ## What it does
 
 - Finds the plate or bowl and each food on it from a photo
@@ -14,19 +12,11 @@ A personal React Native app that estimates the calories, protein, carbs and fat 
 - Saves your bowl and plate sizes so the scale is right
 - Signs you in automatically with an anonymous account
 
-## How it works
-
 ```
 Phone (React Native)  ->  Node / Express  ->  Python / FastAPI
 camera and UI             accounts, macros,    vision models
                           MongoDB              (Florence-2, SegFormer, SAM, MoGe)
 ```
-
-1. **Analyze.** The photo is sent to the Python server, which finds the container and each food (see below).
-2. **Check.** You pick which saved plate or bowl was used and fix any wrong food names.
-3. **Estimate.** The server uses a depth map and your dish's diameter to estimate each food's volume.
-4. **Convert.** Node multiplies volume by density and nutrition per 100 g from `foods.csv`.
-5. **Log.** The meal is saved under today's date and the day's totals update.
 
 ### What the vision server does
 
@@ -212,38 +202,19 @@ Names that aren't in `foods.csv` show "no estimate" until you add a row or renam
 
 On the warm-up photo (`yumgrub.jpg`: eggs, carrots, orange slices and two muffins on one plate), the Python
 server takes about **16 seconds** on average to run both stages, finding the foods and then estimating
-volumes. This was measured on Apple Silicon using MPS. It does not include uploading the photo or the Node step.
+volumes. The python server request for portioning foods takes around **85** seconds on average and 
+**10** seconds on average for depth estimation. This was measured on Apple Silicon using MPS.
 
-- The server runs this photo once at startup, so the first real request doesn't pay the model warm-up cost.
-- Uploads are resized to 1280 px on the longest side, so large originals don't add time.
-- Plates with more foods take longer, because each food needs its own mask.
-- Photos are processed one at a time. Up to four more can wait in line before the server answers "busy" (429).
-
-## Debugging
-
-Set these in `macro_calculator/.env` (or export them) before starting the Python server. Each saves
-images into the folder you give, so you can see what the models did.
-
-**`DEBUG_FOOD_DIR=/some/folder`** saves three images for every analysis:
-
-| File ends with | Shows |
-|---|---|
-| `_1_florence.jpg` | Every box Florence found. Green = kept as a food, gray = treated as the container, red = dropped. |
-| `_2_segformer.jpg` | What SegFormer sees across the whole photo, before any SAM outlining. |
-| `_3_final.jpg` | The masks that were kept, each labelled with its name and where it came from: `florence`, `segformer` or `residual`. |
-
-**`DEBUG_RIM_DIR=/some/folder`** saves an image of the detected plate rim for each container.
-
-The startup warm-up also writes debug images, so you will see a set as soon as the server is ready.
 
 ## Accuracy and limits
 
-- **Estimates only.** Height comes from a single-photo depth model, so results vary. Thin foods like bread are the least reliable.
-- **Dish diameter matters a lot.** Volume scales with its cube, so measure the outer rim with a ruler.
-- **Hidden foods and saucy dishes** (stews, curries) are hard to measure and may need renaming.
-- **Check the names.** The detector sometimes guesses wrong, and SegFormer can split one food across several odd names (a muffin may show up as "bread" or "pie").
-- **One photo at a time.** Built for one person or a few, not many users at once.
-- **Accounts belong to the install.** Deleting the app loses the account.
+- So far achieved around a 70-80% overestimation for non-calibrated and a 20-30% underestimation with calibrated dish profiles
+- Height comes from a single-photo depth model, so results vary. Thin foods like bread are the least reliable.
+- Dish diameter is a major source of error - Volume scales with its cube, so measure the outer rim with a ruler.
+- Hidden foods and saucy dishes(stews, curries) are hard to measure and may need renaming.
+- Names are inaccurate as it is based on FoodSeg104
+- Limited multi-person use.
+- Accounts belong to the install.
 
 ## Troubleshooting
 
@@ -269,4 +240,3 @@ The startup warm-up also writes debug images, so you will see a set as soon as t
 - [X] Remove a logged meal from the Tracker
 - [X] Load today's meals into the Tracker at startup
 - [X] Better detection for mixed dishes and rice
-- [ ] More accurate macro estimation 
