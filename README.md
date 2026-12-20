@@ -68,7 +68,7 @@ If a food is missing from the final image, check the first two images to see whe
 
 ### Rim detection
 
-`DEBUG_RIM_DIR=/some/folder` saves one image per container, showing the rim the server found. The rim sets the scale for every volume estimate.
+`DEBUG_RIM_DIR=/debug_rim` saves one image per container, showing the rim the server found. The rim sets the scale for every volume estimate.
 
 ![Detected rim](./macro_calculator/debug_rim/rim.jpg)
 
